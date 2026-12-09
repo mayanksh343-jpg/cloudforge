@@ -27,7 +27,7 @@ def get_project_directory(request_id: str) -> Path:
     if not project_dir.is_dir():
         raise ValueError("Infrastructure project directory not found")
 
-    if not (project_dir / "main.tf").is_file():
+    if not ((project_dir / "main.tf").is_file() or (project_dir / "main.tf.json").is_file()):
         raise ValueError("Terraform configuration file not found")
 
     return project_dir

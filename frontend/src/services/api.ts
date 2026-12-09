@@ -244,6 +244,8 @@ export async function applyInfrastructure(requestId: string) {
 }
 
 
+export type ServiceName = "s3" | "rds" | "alb" | "asg" | "lambda" | "dynamodb" | "sqs" | "sns" | "ecr" | "logs";
+
 export interface InfrastructureConfig {
   project_name: string;
   region: "ap-south-1" | "us-east-1" | "us-west-2";
@@ -252,6 +254,11 @@ export interface InfrastructureConfig {
   subnet_cidr: string;
   ebs_size_gb: number;
   allow_http: boolean;
+  include_ec2?: boolean;
+  services?: ServiceName[];
+  rds_storage_gb?: number;
+  asg_min?: number;
+  asg_max?: number;
 }
 
 export interface InfrastructureResponse {
@@ -510,5 +517,20 @@ export async function generateBudgetPlan(prompt: string, monthly_budget_usd: num
   });
   const data = await response.json();
   if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Budget planning failed");
+  return data;
+}
+
+
+export interface CatalogProposal {
+  status: "ready" | "unsupported";
+  config: InfrastructureConfig | null;
+  notes: string[];
+}
+export async function generateServicePlan(prompt: string): Promise<CatalogProposal> {
+  const response = await fetch(`${API_URL}/api/ai/service-plan`, {
+    method: "POST", headers: getAuthHeaders(), body: JSON.stringify({prompt}),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Service planning failed");
   return data;
 }
