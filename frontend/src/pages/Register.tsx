@@ -29,9 +29,8 @@ export default function Register() {
   return (
     <AuthLayout>
       <form className="forge-auth-form" onSubmit={submit}>
-        <div className="forge-kicker">YOUR CLOUD WORKSPACE</div>
         <h2>Create your account</h2>
-        <p>Get started with CloudForge.</p>
+        <p>Create an account to manage AWS infrastructure.</p>
         <label htmlFor="auth-name">Full name</label><input id="auth-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Your name" />
         <label htmlFor="auth-email">Email address</label>
         <input id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />

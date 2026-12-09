@@ -29,8 +29,7 @@ export default function Login() {
   return (
     <AuthLayout>
       <form className="forge-auth-form" onSubmit={submit}>
-        <div className="forge-kicker">YOUR CLOUD WORKSPACE</div>
-        <h2>Welcome back</h2>
+        <h2>Sign in to CloudForge</h2>
         <p>Sign in to manage your infrastructure.</p>
         
         <label htmlFor="auth-email">Email address</label>

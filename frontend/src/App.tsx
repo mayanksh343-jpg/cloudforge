@@ -27,7 +27,7 @@ export default function App() {
       <Routes>
         <Route
           path="/"
-          element={<Navigate to="/register" replace />}
+          element={<Navigate to={localStorage.getItem("access_token") ? "/dashboard" : "/login"} replace />}
         />
 
         <Route path="/register" element={<Register />} />
