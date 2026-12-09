@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Wand2, SlidersHorizontal, Network, Server, HardDrive, ShieldCheck, Globe, Loader2, Terminal, Cloud, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Wand2, SlidersHorizontal, Network, ShieldCheck, Loader2, Terminal, Cloud, CheckCircle2 } from "lucide-react";
 import { generateInfrastructure, generateBudgetPlan, generateServicePlan, type CatalogProposal, type BudgetResult, type BudgetPreference, type BudgetOption, type InfrastructureConfig } from "../services/api";
 
 import { SERVICES } from "../components/serviceCatalog";
 import ResourceBuilder from "../components/ResourceBuilder";
+import ArchitecturePreview from "../components/ArchitecturePreview";
 
 const defaults: InfrastructureConfig = { project_name:"my-cloud-app", region:"ap-south-1", instance_type:"t3.micro", vpc_cidr:"10.0.0.0/16", subnet_cidr:"10.0.1.0/24", ebs_size_gb:20, allow_http:false, include_ec2:false, services:[] };
 
@@ -50,9 +51,7 @@ export default function Infrastructure() {
     e.preventDefault(); if(loading||aiLoading)return;setLoading(true);setError("");
     try{const result=await generateInfrastructure(config);navigate(`/infrastructure/${result.request_id}`);}catch(err){setError(err instanceof Error?err.message:"Infrastructure generation failed");}finally{setLoading(false);}
   }
-  const displayed = mode==="ai"&&selected ? selected.config : mode==="catalog"&&catalogProposal?.config ? catalogProposal.config : config;
-  const displayedServices = displayed.services ?? [];
-  const displayedEC2 = displayed.include_ec2 !== false;
+  const displayed = mode==="ai" ? selected?.config??null : mode==="catalog" ? catalogProposal?.config??null : config;
   const estimateUnchanged = imported && JSON.stringify(imported.config) === JSON.stringify(config);
   return <div className="studio-page">
     <div className="studio-title"><div><h1>Create infrastructure</h1><p>Design an AWS environment and review the Terraform plan before deployment.</p></div></div>
@@ -94,7 +93,7 @@ export default function Infrastructure() {
           {error&&<div role="alert" className="studio-error">{error}</div>}<div className="studio-submit"><span><ShieldCheck size={17}/> AWS changes require approval.</span><button type="submit" className="studio-primary" disabled={loading||aiLoading||catalogLoading||(!hasEC2&&!services.length)||(services.includes("alb")&&!config.allow_http)}>{loading?<Loader2 className="studio-spin" size={17}/>:<Terminal size={17}/>} {loading?"Generating…":"Generate Terraform"}<ArrowRight size={16}/></button></div>
         </form>}
       </div>
-      <aside className="studio-preview"><section className="studio-panel"><div className="studio-panel-head"><h3>Architecture preview</h3></div>{!displayedEC2&&!displayedServices.length&&<p>Add a service to preview your infrastructure.</p>}{displayedEC2&&<div className="studio-architecture"><div className="studio-internet"><Globe size={17}/> Internet</div><div className="studio-wire"/><div className="studio-vpc"><div><Network size={16}/> VPC <span>{displayed.vpc_cidr}</span></div><div className="studio-subnet"><div>Public subnet <span>{displayed.subnet_cidr}</span></div><div className="studio-node"><Server size={22}/><div><strong>{displayedServices.includes("asg")?"EC2 Auto Scaling":"EC2"}</strong><small>{displayed.instance_type}</small></div></div><div className="studio-wire"/><div className="studio-node"><HardDrive size={20}/><div><strong>Encrypted EBS</strong><small>{displayed.ebs_size_gb} GB · gp3</small></div></div></div></div><p>Conceptual EC2 view · additional subnets and services listed below</p></div>}{displayedServices.length>0&&<ul className="catalog-summary">{displayedServices.map(id=><li key={id}>{SERVICES.find(s=>s.id===id)?.name||id}</li>)}</ul>}<dl className="studio-specs"><div><dt>Project</dt><dd>{displayed.project_name||"Untitled"}</dd></div><div><dt>Region</dt><dd>{displayed.region}</dd></div><div><dt>Public HTTP</dt><dd>{displayed.allow_http?"Enabled":"Disabled"}</dd></div><div><dt>Public IP</dt><dd>{displayedEC2?"Enabled":"Not applicable"}</dd></div></dl></section><div className="studio-preview-note"><ShieldCheck size={19}/><div><strong>Deployment review</strong><p>Review the actual Terraform plan before approving. AWS charges may apply.</p></div></div></aside>
+      <aside className="studio-preview"><section className="studio-panel"><ArchitecturePreview config={displayed}/></section><div className="studio-preview-note"><ShieldCheck size={19}/><div><strong>Deployment review</strong><p>Review the actual Terraform plan before approving. AWS charges may apply.</p></div></div></aside>
     </div>
   </div>;
 }

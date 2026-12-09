@@ -165,3 +165,38 @@ a { color:var(--accent); }
 .resource-extra{display:grid;gap:7px;margin-top:14px;font-size:13px;font-weight:600;}
 @media(max-width:1100px){.resource-editor{grid-template-columns:1fr;}.resource-list{display:flex;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);}.resource-list-row{max-width:100%;}}
 @media(max-width:600px){.resource-add{flex-wrap:wrap;}.resource-add label{flex-basis:100%;}.resource-settings{padding:14px;}}
+
+/* Configuration-driven topology: network boundaries and independent services. */
+.arch-preview{min-width:0}.arch-preview .studio-panel-head{flex-wrap:wrap;gap:5px}
+.arch-caption{font-size:11px!important;line-height:1.5!important;color:var(--muted);overflow-wrap:anywhere}
+.arch-empty{display:grid;justify-items:center;gap:9px;text-align:center;padding:27px 12px;border:1px dashed #cfd5db;color:var(--muted);border-radius:5px}
+.arch-empty strong{font-size:14px;color:var(--ink)}.arch-empty p{font-size:12px}
+.arch-region{border:1px solid #b9c4d0;border-radius:5px;background:#f8fafc;padding:10px;min-width:0}
+.arch-region-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;margin-bottom:12px;font-size:11px;color:var(--muted)}
+.arch-region-title strong{color:var(--ink);font-size:11px}
+.arch-vpc{border:1px solid #9db1ce;border-radius:5px;background:#f0f5fb;padding:9px}
+.arch-group-title{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px;color:#3e5676;margin-bottom:9px}
+.arch-group-title code{font-size:10px;margin-left:auto;overflow-wrap:anywhere}
+.arch-node{display:flex;align-items:center;gap:8px;background:white;border:1px solid #d9dfe6;border-radius:5px;padding:8px;min-width:0}
+.arch-node+.arch-node{margin-top:6px}
+.arch-node-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:4px;background:#fff0dc;color:#985a17}
+.arch-node strong,.arch-node small{display:block;overflow-wrap:anywhere}
+.arch-node strong{font-size:12px;line-height:1.3;color:var(--ink)}.arch-node small{font-size:10px;line-height:1.45;margin-top:3px;color:var(--muted)}
+.arch-network .arch-node-icon{background:#e8e2f4;color:#654798}.arch-storage .arch-node-icon{background:#e0f0e2;color:#397649}.arch-database .arch-node-icon{background:#e3ecfa;color:#355e9c}.arch-messaging .arch-node-icon{background:#f5e4ee;color:#9a426e}.arch-monitoring .arch-node-icon{background:#f3e6e6;color:#9c4949}
+.arch-link{display:flex;align-items:center;justify-content:center;gap:5px;color:#5f7490;font-size:10px;padding:5px 0;line-height:1.3}.arch-link svg{flex:none}
+.arch-subnets{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.arch-subnets.arch-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.arch-subnet{border:1px dashed #aabbd0;border-radius:4px;background:#ffffff8c;padding:7px;min-width:0}
+.arch-subnet-title{color:#51647a;font-size:10px;line-height:1.4;margin-bottom:7px;overflow-wrap:anywhere}.arch-subnet-title code{display:block;font-size:10px}
+.arch-two .arch-node{flex-direction:column;align-items:flex-start;gap:5px;padding:6px}.arch-two .arch-node-icon{width:25px;height:25px}.arch-two .arch-node-icon svg{width:16px;height:16px}
+.arch-asg{border:1px dashed #c58b45;border-radius:4px;background:#fff8ee;padding:8px;margin-bottom:7px}.arch-asg .arch-group-title{color:#915a1c;margin-bottom:3px}.arch-asg p{font-size:11px}
+.arch-db-group{border:1px solid #adc0d4;background:#e8eff7;border-radius:5px;padding:8px}.arch-db-group>.arch-node{margin-top:8px}
+.arch-regional{margin-top:12px}.arch-regional>.arch-caption{margin-bottom:9px}.arch-regional-grid{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+.arch-regional-grid>.arch-node{margin-top:0}.arch-lambda{border:1px dashed #aabbd0;border-radius:5px;padding:7px}
+.arch-warning{color:#a42f2f!important;font-size:12px!important;line-height:1.5}
+.arch-disclaimer{margin-top:12px!important}
+.studio-preview{max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.id-panel .arch-preview .arch-regional-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.id-panel .arch-preview .arch-lambda{grid-column:1/-1}
+.id-panel .arch-preview .arch-two .arch-node{flex-direction:row;align-items:center}
+@media(max-width:950px){.studio-preview{max-height:none;overflow:visible}.arch-regional-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.arch-lambda{grid-column:1/-1}}
+@media(max-width:480px){.arch-regional-grid,.id-panel .arch-preview .arch-regional-grid{grid-template-columns:1fr}}
