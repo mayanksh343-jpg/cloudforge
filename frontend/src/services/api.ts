@@ -459,3 +459,22 @@ export async function connectAWSAutomatic(data: {
 
   return result;
 }
+
+export interface AIProposal {
+  status: "ready" | "unsupported";
+  config: InfrastructureConfig | null;
+  notes: string[];
+}
+
+export async function generateAIProposal(prompt: string): Promise<AIProposal> {
+  const response = await fetch(`${API_URL}/api/ai/generate`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ prompt }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail : "AI planning failed");
+  }
+  return data;
+}

@@ -18,6 +18,8 @@ import {
 
 import {
   generateInfrastructure,
+  generateAIProposal,
+  type AIProposal,
   type InfrastructureConfig,
 } from "../services/api";
 
@@ -37,6 +39,24 @@ export default function Infrastructure() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [proposal, setProposal] = useState<AIProposal | null>(null);
+
+  async function handleAI() {
+    if (aiLoading || loading || prompt.trim().length < 3) return;
+    setAiLoading(true);
+    setAiError("");
+    setProposal(null);
+    try {
+      setProposal(await generateAIProposal(prompt.trim()));
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "AI planning failed");
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   function updateField<K extends keyof InfrastructureConfig>(
     field: K,
@@ -175,6 +195,51 @@ export default function Infrastructure() {
             <div />
             <div />
           </div>
+
+          <section className="cf-section" style={{ marginBottom: 20 }}>
+            <div className="cf-section-heading">
+              <div className="cf-section-icon purple"><Layers3 size={19} /></div>
+              <div>
+                <h2>AI infrastructure planner</h2>
+                <p>Describe a single EC2 deployment. Review the suggested settings before generating Terraform.</p>
+              </div>
+            </div>
+            <div className="cf-field">
+              <label htmlFor="ai-prompt">Your requirements</label>
+              <textarea
+                id="ai-prompt"
+                rows={4}
+                maxLength={2000}
+                value={prompt}
+                disabled={aiLoading}
+                onChange={(e) => { setPrompt(e.target.value); setProposal(null); setAiError(""); }}
+                placeholder="Create a t3.small EC2 instance in Mumbai with 30 GB storage and public HTTP."
+                style={{ width: "100%", padding: 12, borderRadius: 8, font: "inherit", color: "inherit", background: "transparent", resize: "vertical" }}
+              />
+              <small>Do not enter credentials. One public-subnet EC2 instance only; AWS charges may apply.</small>
+            </div>
+            <button type="button" className="cf-back-button" disabled={aiLoading || loading || prompt.trim().length < 3} onClick={handleAI}>
+              {aiLoading ? "Generating suggestion..." : "Generate AI suggestion"}
+            </button>
+            {aiError && <p role="alert" className="cf-error">{aiError}</p>}
+            {proposal && (
+              <div aria-live="polite" style={{ marginTop: 16 }}>
+                <strong>{proposal.status === "ready" ? "Suggested configuration" : "Request not supported"}</strong>
+                {proposal.notes.map((note, i) => <p key={i}>{note}</p>)}
+                {proposal.config && (
+                  <>
+                    <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(proposal.config, null, 2)}</pre>
+                    <button type="button" className="cf-back-button" disabled={loading} onClick={() => {
+                      if (proposal.config) {
+                        setConfig(proposal.config);
+                        setProposal(null);
+                      }
+                    }}>Use these settings</button>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
 
           <form onSubmit={handleSubmit}>
             <div className="cf-workspace-grid">
