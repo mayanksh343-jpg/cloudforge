@@ -1,0 +1,12 @@
+Update AWS IAM Role
+1. Open AWS IAM Roles.
+2. Select your CloudForge role.
+3. Open Trust relationships.
+4. Click Edit trust policy.
+5. Find the sts:ExternalId condition.
+6. Replace the old External ID with the new one.
+
+
+.\venv\Scripts\Activate
+uvicorn app.main:app --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8000
