@@ -38,10 +38,10 @@ export default function Workspace({ children }: { children: ReactNode }) {
       <aside id="forge-navigation" className={`forge-sidebar ${open ? "is-open" : ""}`}>
         <NavLink to="/dashboard" className="forge-logo">
           <span className="forge-logo-mark"><Cloud size={24} strokeWidth={2.3} /></span>
-          <span>CloudForge<small>INFRASTRUCTURE STUDIO</small></span>
+          <span>CloudForge<small>CLOUD CONTROL PLANE</small></span>
         </NavLink>
         <button type="button" className="forge-close" aria-label="Close menu" onClick={() => setOpen(false)}><X size={21} /></button>
-        <div className="forge-workspace-label"><span className="forge-workspace-symbol">CF</span><div><strong>My workspace</strong><small>AWS cloud</small></div></div>
+        <div className="forge-workspace-label"><span className="forge-workspace-symbol">CF</span><div><strong>Personal workspace</strong><small>AWS cloud</small></div></div>
         <div className="forge-nav-label">WORKSPACE</div>
         <nav aria-label="Workspace navigation" className="forge-nav">
           {links.map(({ to, label, icon: Icon }) => (
@@ -62,7 +62,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
           <NavLink to="/infrastructure" className="forge-top-action"><Plus size={17} /><span>New infrastructure</span></NavLink>
         </header>
         <main id="forge-content" className="forge-main">{children}</main>
-        <footer className="forge-footer"><span>CloudForge / AWS infrastructure studio</span><span>Plan. Review. Deploy.</span></footer>
+        <footer className="forge-footer"><span>CloudForge / AWS infrastructure studio</span><span>AWS · Terraform · Local AI</span></footer>
       </div>
     </div>
   );

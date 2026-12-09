@@ -1,49 +1,40 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight, ArrowRight, Cloud, Server, Boxes, History, ShieldCheck, Sparkles, Layers, CheckCircle2 } from "lucide-react";
-import { getAWSConnection, getInfrastructureHistory, getProfile, type InfrastructureHistoryItem } from "../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, Cloud, Server, Boxes, History, Sparkles, Plus, ShieldCheck, Terminal } from "lucide-react";
+import { getAWSConnection, getInfrastructureHistory, type InfrastructureHistoryItem } from "../services/api";
+
+const examples = ["A small web server in Mumbai", "t3.medium with 50 GB storage", "EC2 in Virginia without HTTP"];
+const pendingStatuses = ["pending_review", "plan_ready", "approved", "applying"];
+const statusText: Record<string,string> = { pending_review: "Pending plan", plan_ready: "Plan ready", approved: "Approved", applying: "Deploying", applied: "Deployed", plan_failed: "Plan failed", apply_failed: "Deploy failed" };
 
 export default function Dashboard() {
-  const [name, setName] = useState("");
-  const [connection, setConnection] = useState<"loading" | "verified" | "pending" | "unavailable">("loading");
+  const navigate = useNavigate();
+  const [prompt, setPrompt] = useState("");
+  const [connection, setConnection] = useState<"loading"|"verified"|"pending"|"unavailable">("loading");
   const [history, setHistory] = useState<InfrastructureHistoryItem[] | null>(null);
-  const [historyFailed, setHistoryFailed] = useState(false);
-
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    getProfile().then((p) => { if (active) setName(p.name); }).catch(() => {});
-    getAWSConnection().then((c) => { if (active) setConnection(c.connection_status === "verified" ? "verified" : "pending"); }).catch(() => { if (active) setConnection("unavailable"); });
-    getInfrastructureHistory().then((h) => { if (active) setHistory(h); }).catch(() => { if (active) setHistoryFailed(true); });
+    getAWSConnection().then(c => { if (active) setConnection(c.connection_status === "verified" ? "verified" : "pending"); }).catch(() => { if (active) setConnection("unavailable"); });
+    getInfrastructureHistory().then(h => { if (active) setHistory(h); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
-
-  const applied = history?.filter((h) => h.status === "applied").length;
-  const pending = history?.filter((h) => ["pending_review", "plan_ready", "approved", "applying"].includes(h.status)).length;
-  const statusLabel = { loading: "Checking", verified: "Verified", pending: "Pending verification", unavailable: "Check connection" }[connection];
-  const actions = [
-    { icon: Cloud, title: "Connect AWS", copy: "Manage your account and authentication.", to: "/connect-aws" },
-    { icon: Server, title: "Build infrastructure", copy: "Configure EC2, networks and storage.", to: "/infrastructure" },
-    { icon: Boxes, title: "Explore resources", copy: "Inspect your AWS resource inventory.", to: "/resources" },
-    { icon: History, title: "Deployment history", copy: "Track plans and deployment outcomes.", to: "/history" },
+  const counts = [
+    { label: "Total requests", value: history?.length, icon: History },
+    { label: "Deployed", value: history?.filter(h => h.status === "applied").length, icon: Server },
+    { label: "In progress", value: history?.filter(h => pendingStatuses.includes(h.status)).length, icon: Terminal },
+    { label: "Failed", value: history?.filter(h => ["plan_failed","apply_failed"].includes(h.status)).length, icon: ShieldCheck },
   ];
-  return (
-    <div className="forge-dashboard">
-      <div className="forge-page-intro"><div><div className="forge-kicker">CLOUD OPERATIONS / OVERVIEW</div><h1>{name ? `Welcome back, ${name.split(" ")[0]}` : "Workspace overview"}</h1><p>Manage your cloud infrastructure from a single workspace.</p></div><Link className="forge-outline" to="/history">View deployments <ArrowUpRight size={16} /></Link></div>
-      <section className="forge-hero">
-        <div className="forge-hero-copy"><span className="forge-hero-tag"><Sparkles size={15} /> AI INFRASTRUCTURE PLANNER</span><h2>From an idea to<br />infrastructure.</h2><p>Describe your AWS requirements in plain language, review the suggested configuration and generate Terraform with confidence.</p><Link to="/infrastructure" className="forge-hero-action">Start building <ArrowRight size={18} /></Link></div>
-        <div className="forge-hero-art" aria-hidden="true"><div className="forge-orbit orbit-one" /><div className="forge-orbit orbit-two" /><div className="forge-art-node art-cloud"><Cloud size={38} /></div><div className="forge-art-node art-server"><Server size={24} /></div><div className="forge-art-node art-shield"><ShieldCheck size={24} /></div><div className="forge-art-node art-layers"><Layers size={24} /></div><span className="forge-art-label">DESCRIBE → PLAN → APPROVE</span></div>
-      </section>
-      <section className="forge-metrics" aria-label="Workspace metrics">
-        <Link to="/connect-aws" className="forge-metric"><Cloud size={20} /><span>AWS connection</span><strong className="forge-metric-status">{statusLabel}</strong><small>Account authentication</small></Link>
-        <Link to="/history" className="forge-metric"><Layers size={20} /><span>Total requests</span><strong>{history?.length ?? "—"}</strong><small>Infrastructure requests</small></Link>
-        <Link to="/history" className="forge-metric"><CheckCircle2 size={20} /><span>Applied</span><strong>{applied ?? "—"}</strong><small>Successful deployments</small></Link>
-        <Link to="/history" className="forge-metric"><History size={20} /><span>In progress</span><strong>{pending ?? "—"}</strong><small>Awaiting or undergoing deployment</small></Link>
-      </section>
-      {historyFailed && <p className="forge-muted" role="status">Deployment history is unavailable. Open History to retry.</p>}
-      <section className="forge-section"><div className="forge-section-title"><div><h2>Quick actions</h2><p>Everything you need to manage your cloud.</p></div></div><div className="forge-actions-grid">{actions.map(({ icon: Icon, title, copy, to }) => <Link key={to} to={to} className="forge-action-card"><span className="forge-action-icon"><Icon size={22} /></span><ArrowUpRight className="forge-action-arrow" size={17} /><h3>{title}</h3><p>{copy}</p></Link>)}</div></section>
-      <section className="forge-section forge-recent"><div className="forge-section-title"><div><h2>Recent deployments</h2><p>Your latest infrastructure requests.</p></div><Link to="/history" className="forge-text-link">View all <ArrowRight size={15} /></Link></div>
-        {history === null ? <p className="forge-empty">{historyFailed ? "Unable to load requests." : "Loading requests…"}</p> : history.length === 0 ? <p className="forge-empty">No deployments yet. Create your first infrastructure request to get started.</p> : <div className="forge-recent-list">{[...history].sort((a,b) => (b.created_at || "").localeCompare(a.created_at || "")).slice(0,5).map((h) => <Link key={h.request_id} to={`/infrastructure/${h.request_id}`} className="forge-recent-row"><span className="forge-action-icon"><Server size={18} /></span><div><strong>{h.project_name}</strong><small>{h.region}</small></div><span className={`forge-status forge-status-${h.status}`}>{h.status.replace(/_/g, " ")}</span><ArrowUpRight size={16} /></Link>)}</div>}
-      </section>
+  const connectionLabel = { loading: "Checking connection", verified: "AWS connected", pending: "Verification required", unavailable: "Check AWS connection" }[connection];
+  return <div className="studio-page">
+    <div className="studio-title"><div><h1>Overview</h1><p>Manage your infrastructure, deployments and cloud account.</p></div><Link className={`studio-connection ${connection === "verified" ? "verified" : ""}`} to="/connect-aws"><span className="studio-dot"/>{connectionLabel}<ArrowUpRight size={14}/></Link></div>
+    <div className="studio-metrics">{counts.map(({label,value,icon:Icon})=><Link to="/history" key={label} className="studio-metric"><div><span>{label}</span><Icon size={16}/></div><strong>{value ?? "—"}</strong></Link>)}</div>
+    <div className="studio-dashboard-grid">
+      <section className="studio-panel studio-composer"><div className="studio-panel-head"><div className="studio-ai-label"><Sparkles size={17}/> Infrastructure copilot</div><span className="studio-chip">LOCAL AI</span></div><h2>What would you like to build?</h2><p>Describe an EC2 deployment. CloudForge turns your requirements into an editable configuration.</p><form onSubmit={e=>{e.preventDefault();if(prompt.trim().length>=3)navigate("/infrastructure",{state:{prompt:prompt.trim()}});}}><div className="studio-prompt"><textarea aria-label="Infrastructure requirements" maxLength={2000} rows={3} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Deploy a t3.small instance in Mumbai with 30 GB of storage…"/><div className="studio-prompt-foot"><span>Do not enter secrets</span><button className="studio-primary" disabled={prompt.trim().length<3} type="submit">Continue <ArrowRight size={16}/></button></div></div></form><div className="studio-examples">{examples.map(e=><button key={e} type="button" onClick={()=>setPrompt(e)}>{e}</button>)}</div></section>
+      <section className="studio-panel studio-launch"><div className="studio-panel-head"><h3>Workspace</h3><span className="studio-chip">AWS</span></div>{[{icon:Plus,title:"New deployment",desc:"Configure infrastructure manually",to:"/infrastructure"},{icon:Cloud,title:"AWS connection",desc:"Manage account access",to:"/connect-aws"},{icon:Boxes,title:"Resource inventory",desc:"Discover existing resources",to:"/resources"}].map(({icon:Icon,title,desc,to})=><Link to={to} key={title} className="studio-launch-link"><span className="studio-icon"><Icon size={18}/></span><div><strong>{title}</strong><small>{desc}</small></div><ArrowUpRight size={16}/></Link>)}<div className="studio-security"><ShieldCheck size={17}/><span>Every deployment requires plan approval.</span></div></section>
     </div>
-  );
+    <section className="studio-panel studio-activity"><div className="studio-panel-head"><div><h3>Recent deployments</h3><p>Your latest Terraform requests.</p></div><Link className="studio-link" to="/history">View history <ArrowRight size={15}/></Link></div>
+      {history?.length ? <div className="studio-table-wrap"><table className="studio-table"><thead><tr><th>Project</th><th>Region</th><th>Status</th><th>Created</th><th aria-label="Open"/></tr></thead><tbody>{[...history].sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||"")).slice(0,6).map(h=><tr key={h.request_id}><td><Link to={`/infrastructure/${h.request_id}`}><Server size={16}/>{h.project_name}</Link></td><td className="studio-mono">{h.region}</td><td><span className={`studio-status status-${h.status}`}><i/>{statusText[h.status]||h.status.replace(/_/g," ")}</span></td><td>{h.created_at?new Date(h.created_at).toLocaleDateString():"—"}</td><td><Link aria-label={`Open ${h.project_name}`} to={`/infrastructure/${h.request_id}`}><ArrowUpRight size={16}/></Link></td></tr>)}</tbody></table></div>:<div className="studio-empty"><History size={24}/><strong>{failed?"Could not load deployments":history===null?"Loading deployments…":"No deployments yet"}</strong><p>{failed?"Open history to retry.":history===null?"":"Create an infrastructure request to see it here."}</p>{history?.length===0&&<Link to="/infrastructure" className="studio-link">Create infrastructure <ArrowRight size={15}/></Link>}</div>}
+    </section>
+  </div>;
 }
