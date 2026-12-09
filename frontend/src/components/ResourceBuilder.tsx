@@ -26,8 +26,21 @@ export default function ResourceBuilder({config:c,onChange,disabled}:Props) {
   }
   function remove(id:ResourceId) {
     if(id==="ec2"&&(services.includes("alb")||services.includes("asg")))return;
-    if(id==="ec2")onChange({...c,include_ec2:false});
-    else onChange({...c,services:services.filter(s=>s!==id)});
+    const next = {...c};
+    const fields:Record<ResourceId,(keyof InfrastructureConfig)[]> = {
+      ec2:["instance_type","ebs_size_gb","allow_http"],s3:["s3_prefix","s3_versioning"],
+      rds:["rds_instance_class","rds_storage_gb","rds_backup_days","rds_multi_az"],
+      alb:["alb_idle_timeout"],asg:["asg_min","asg_max","asg_target_cpu"],
+      lambda:["lambda_memory_mb","lambda_timeout_seconds"],dynamodb:["dynamodb_billing","dynamodb_read_capacity","dynamodb_write_capacity"],
+      sqs:["sqs_retention_days","sqs_visibility_seconds","sqs_fifo"],sns:["sns_fifo"],ecr:["ecr_tag_mutability"],logs:[]
+    };
+    if(id==="ec2") { next.include_ec2=false;next.instance_type="t3.micro";next.ebs_size_gb=20;next.allow_http=false; }
+    else {
+      next.services=services.filter(s=>s!==id);
+      for(const key of fields[id]) Reflect.deleteProperty(next,key);
+      if((id==="logs"||id==="lambda")&&!next.services.includes("logs")&&!next.services.includes("lambda")) delete next.logs_retention_days;
+    }
+    onChange(next);
     if(active===id)setActive(null);
   }
   function number(label:string,key:keyof InfrastructureConfig,def:number,min:number,max:number) {
@@ -58,7 +71,7 @@ export default function ResourceBuilder({config:c,onChange,disabled}:Props) {
     <div className="resource-add"><label>Add AWS service<select aria-label="AWS service to add" value={toAdd} onChange={e=>setToAdd(e.target.value as ResourceId|"")}><option value="">Choose a service…</option>{resources.filter(r=>!ids.includes(r.id)).map(r=><option key={r.id} value={r.id}>{r.category} — {r.name}</option>)}</select></label><button type="button" className="studio-primary" disabled={!toAdd} onClick={add}><Plus size={16}/> Add service</button></div>
     {ids.length===0?<div className="resource-empty"><Layers size={25}/><strong>Build your infrastructure</strong><p>Choose an AWS service above. Configure a standalone resource or combine multiple services.</p></div>:<div className="resource-editor">
       <nav className="resource-list" aria-label="Selected services">{ids.map(id=>{const Icon=icons[id];return <div key={id} className={"resource-list-row "+(current===id?"active":"")}><button type="button" className="resource-tab" aria-pressed={current===id} onClick={()=>setActive(id)}><Icon size={17}/><span>{names[id]}</span></button><button type="button" className="resource-remove" aria-label={"Remove "+names[id]} title={id==="ec2"&&(services.includes("alb")||services.includes("asg"))?"Remove dependent ALB/Auto Scaling first":"Remove service"} disabled={id==="ec2"&&(services.includes("alb")||services.includes("asg"))} onClick={()=>remove(id)}><X size={15}/></button></div>})}</nav>
-      {ids.map(id=><section className="resource-settings" key={id} hidden={current!==id}><h3>{names[id]}</h3><p className="resource-note">{notes[id]}</p><div className="studio-form-grid">
+      {ids.map(id=><section className="resource-settings" key={id} hidden={current!==id} onInvalidCapture={()=>setActive(id)}><h3>{names[id]}</h3><p className="resource-note">{notes[id]}</p><div className="studio-form-grid">
         {id==="ec2"&&<>{choice("Instance type","instance_type","t3.micro",[{value:"t3.micro",label:"t3.micro · 1 GiB RAM"},{value:"t3.small",label:"t3.small · 2 GiB RAM"},{value:"t3.medium",label:"t3.medium · 4 GiB RAM"}])}{number("EBS storage (GB)","ebs_size_gb",20,8,100)}{yesno("Public HTTP access","allow_http",false,"Allow port 80","Block inbound HTTP")}</>}
         {id==="s3"&&<><label>Bucket name prefix<input required minLength={3} maxLength={30} pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]" value={c.s3_prefix??"cloudforge"} onChange={e=>change("s3_prefix",e.target.value)}/></label>{yesno("Object versioning","s3_versioning",true)}</>}
         {id==="rds"&&<>{choice("Database instance class","rds_instance_class","db.t3.micro",["db.t3.micro","db.t3.small","db.t3.medium"].map(v=>({value:v,label:v})))}{number("gp3 storage (GB)","rds_storage_gb",20,20,100)}{number("Backup retention (days)","rds_backup_days",7,1,35)}{yesno("Availability","rds_multi_az",false,"Multi-AZ standby","Single-AZ")}</>}

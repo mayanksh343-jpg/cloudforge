@@ -103,12 +103,12 @@ CATALOG_PROMPT = """You are CloudForge's AWS service selection assistant.
 Return only validated JSON. You cannot run commands or deploy resources.
 Use supported region ap-south-1, us-east-1, us-west-2; EC2 t3.micro, t3.small,
 t3.medium; encrypted gp3 8-100 GB; IPv4 VPC and subnet /16 to /28.
-Service IDs: s3 (private encrypted versioned bucket), rds (private MySQL
+Service IDs: s3 (private encrypted bucket, versioning on by default), rds (private MySQL
 db.t3.micro, managed password, storage 20-100 GB), alb (public HTTP load balancer
 with demo nginx endpoint), asg (EC2 Auto Scaling across 2 AZs, min/max 1-5,
 target CPU 50%, initial desired=min), lambda (fixed demo Python handler and
-restricted log role), dynamodb (on-demand string id key), sqs (standard encrypted
-queue), sns (encrypted standard topic), ecr (private immutable repository),
+restricted log role), dynamodb (string id key, on-demand by default), sqs (encrypted
+queue), sns (encrypted topic), ecr (private repository, immutable by default),
 logs (empty log group, 30-day retention).
 Set include_ec2 false for standalone services unless requested; ALB/ASG require
 EC2. ASG replaces standalone EC2. ALB requires explicit user authorization for
