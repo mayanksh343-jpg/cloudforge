@@ -478,3 +478,37 @@ export async function generateAIProposal(prompt: string): Promise<AIProposal> {
   }
   return data;
 }
+
+
+export type BudgetPreference = "cost" | "balanced" | "capacity";
+export interface BudgetOption {
+  label: string;
+  config: InfrastructureConfig;
+  vcpu: number;
+  memory_gib: number;
+  cost: { compute_usd: number; storage_usd: number; public_ipv4_usd: number; total_usd: number };
+  within_budget: boolean;
+  budget_difference_usd: number;
+  recommended: boolean;
+}
+export interface BudgetResult {
+  status: "ready" | "over_budget" | "unsupported";
+  monthly_budget_usd: number;
+  preference: BudgetPreference;
+  pricing_source: string | null;
+  pricing_as_of: string | null;
+  monthly_hours: number;
+  minimum_estimated_cost_usd: number | null;
+  notes: string[];
+  options: BudgetOption[];
+}
+export async function generateBudgetPlan(prompt: string, monthly_budget_usd: number, preference: BudgetPreference): Promise<BudgetResult> {
+  const response = await fetch(`${API_URL}/api/ai/budget-plan`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ prompt, monthly_budget_usd, preference }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Budget planning failed");
+  return data;
+}

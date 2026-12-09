@@ -109,3 +109,19 @@ a { color:var(--accent); }
 @media(max-width:950px) { .product-overview-grid,.studio-build-grid { grid-template-columns:1fr; }.product-side { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px; }.product-side > h2 { grid-column:1/-1;margin:0; }.product-side-section { margin-top:0; }.studio-preview { position:static; }.studio-architecture { max-width:400px;margin:auto; } }
 @media(max-width:720px) { .product-header-inner,.product-nav-row { padding:0 16px; }.product-header-inner { min-height:57px; }.product-nav-row { flex-wrap:wrap;gap:0;padding-bottom:8px; }.product-nav { width:100%;gap:20px; }.product-nav a { font-size:13px;height:43px; }.product-new { min-height:33px;margin:5px 0; }.product-personal,.product-profile-name { display:none; }.product-page,.studio-page,.forge-shell .cf-content,.forge-shell .id-content { padding:23px 16px 35px; }.product-page-title,.studio-title { margin-bottom:23px; }.product-page-title h1,.studio-title h1 { font-size:26px; }.product-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }.product-counts button:nth-child(2) { border-right:0; }.product-counts button:nth-child(-n+2) { border-bottom-color:var(--line); }.product-counts button.selected { border-bottom-color:var(--accent); }.product-counts button { padding:12px; }.product-counts strong { font-size:24px; }.product-side { grid-template-columns:1fr; }.studio-form-grid { grid-template-columns:1fr; }.studio-steps { gap:6px; }.studio-steps i { width:10px; }.studio-steps span { font-size:11px; }.studio-tabs { gap:14px; }.studio-tabs button { font-size:12px; }.studio-submit,.studio-prompt-foot { flex-wrap:wrap; }.studio-primary { white-space:normal; }.product-auth-header { padding:20px; }.forge-auth-form { padding:24px; }.product-table-toolbar { gap:8px; }.product-table-toolbar > span { font-size:11px; } }
 @media(prefers-reduced-motion:reduce) { .forge-shell *, .product-auth * { animation-duration:.01ms!important;transition-duration:.01ms!important; } }
+
+/* Budget planner: restrained, data-first comparison, matching the console. */
+.budget-inputs { margin:16px 0; }
+.budget-table-wrap { overflow-x:auto; margin:15px 0; border:1px solid var(--line); border-radius:4px; }
+.budget-table { border-collapse:collapse; width:100%; text-align:left; white-space:nowrap; font-size:12px; }
+.budget-table th { background:#f4f5f6; color:var(--muted); font-weight:600; }
+.budget-table td,.budget-table th { padding:10px 9px; border-bottom:1px solid var(--line); }
+.budget-table tbody tr:last-child td { border-bottom:0; }
+.budget-table td small { display:block; color:var(--accent); margin-top:4px; font-size:11px; }
+.budget-selected { background:#f0f4fa; }
+.budget-ok { color:#267348; }.budget-over { color:#a42f2f!important; }
+.budget-source { font-size:11px!important; overflow-wrap:anywhere; }
+.budget-breakdown { background:#f8f9fa; padding:13px; border:1px solid var(--line); border-radius:4px; margin:12px 0; }
+.budget-breakdown .studio-primary { margin:12px 0 4px; }
+.budget-notes { margin-top:16px; font-size:12px; color:var(--muted); line-height:1.65; }
+.budget-notes summary { color:var(--ink); cursor:pointer; font-weight:600; }.budget-notes ul { padding-left:20px; }
