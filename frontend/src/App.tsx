@@ -6,6 +6,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import History from "./pages/History";
+import Workspace from "./components/Workspace";
 import Infrastructure from "./pages/Infrastructure";
 import InfrastructureDetailsPage from "./pages/InfrastructureDetails";
 import Register from "./pages/Register";
@@ -17,7 +18,7 @@ import ResourceInventory from "./pages/ResourceInventory";
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("access_token");
 
-  return token ? <>{children}</> : <Navigate to="/login" replace />;
+  return token ? <Workspace>{children}</Workspace> : <Navigate to="/login" replace />;
 }
 
 export default function App() {
@@ -26,7 +27,7 @@ export default function App() {
       <Routes>
         <Route
           path="/"
-          element={<Navigate to="/register" replace />}
+          element={<Navigate to={localStorage.getItem("access_token") ? "/dashboard" : "/login"} replace />}
         />
 
         <Route path="/register" element={<Register />} />

@@ -1,3 +1,4 @@
+import ArchitecturePreview from "../components/ArchitecturePreview";
 
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -5,9 +6,7 @@ import {
   ArrowLeft,
   Cloud,
   Server,
-  Network,
   ShieldCheck,
-  HardDrive,
   RefreshCw,
   Play,
   CheckCircle2,
@@ -387,39 +386,7 @@ async function handleApprove() {
                   </div>
                 </div>
 
-                <div className="id-resource-grid">
-                  <div className="id-resource-item">
-                    <Network size={18} />
-                    <span>VPC CIDR</span>
-                    <strong>{details.config.vpc_cidr}</strong>
-                  </div>
-
-                  <div className="id-resource-item">
-                    <Network size={18} />
-                    <span>Subnet CIDR</span>
-                    <strong>{details.config.subnet_cidr}</strong>
-                  </div>
-
-                  <div className="id-resource-item">
-                    <Server size={18} />
-                    <span>EC2 instance</span>
-                    <strong>{details.config.instance_type}</strong>
-                  </div>
-
-                  <div className="id-resource-item">
-                    <HardDrive size={18} />
-                    <span>EBS storage</span>
-                    <strong>{details.config.ebs_size_gb} GB · gp3</strong>
-                  </div>
-
-                  <div className="id-resource-item">
-                    <ShieldCheck size={18} />
-                    <span>HTTP access</span>
-                    <strong>
-                      {details.config.allow_http ? "Enabled" : "Disabled"}
-                    </strong>
-                  </div>
-                </div>
+                <ArchitecturePreview config={details.config} heading={false}/>
               </section>
 
               <section className="id-panel">

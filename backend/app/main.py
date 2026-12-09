@@ -9,6 +9,7 @@ from app.models.aws_connection import AWSConnection
 from app.models.infrastructure import InfrastructureRequest
 from app.routes.auth import router as auth_router
 from app.routes.infrastructure import router as infrastructure_router
+from app.routes.ai import router as ai_router
 
 # 1. Create FastAPI application FIRST
 app = FastAPI(
@@ -40,6 +41,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(auth_router)
 app.include_router(aws_router)
 app.include_router(infrastructure_router)
+app.include_router(ai_router)
 # 5. Home endpoint
 @app.get("/")
 def home():

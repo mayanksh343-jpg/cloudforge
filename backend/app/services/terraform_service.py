@@ -31,6 +31,10 @@ def validate_cidr(vpc_cidr: str, subnet_cidr: str):
 
 def generate_terraform(config: dict, request_id: str):
 
+    if config.get("services") or not config.get("include_ec2", True):
+        from app.services.catalog_terraform import write_catalog
+        return write_catalog(config, request_id, OUTPUT_DIR)
+
     validate_cidr(
         config["vpc_cidr"],
         config["subnet_cidr"]
@@ -187,6 +191,11 @@ resource "aws_instance" "main" {{
   instance_type          = {instance_json}
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.main.id]
+
+  metadata_options {{
+    http_endpoint = "enabled"
+    http_tokens = "required"
+  }}
 
   root_block_device {{
     volume_size           = {ebs_size}

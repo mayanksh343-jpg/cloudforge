@@ -31,3 +31,9 @@ terraform_runs/
 # IDE and logs
 .vscode/
 *.log
+
+# Runtime-generated infrastructure and local backups
+backend/generated_infrastructure/
+tfplan
+frontend.zip
+*.sql

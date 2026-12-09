@@ -1,68 +1,45 @@
-
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { loginUser } from "../services/api";
+import AuthLayout from "../components/AuthLayout";
 
 export default function Login() {
   const navigate = useNavigate();
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
-
-  async function handleLogin(e: React.FormEvent) {
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setError("");
-
     try {
       await loginUser({ email, password });
       navigate("/dashboard");
-    } catch (err: any) {
-      console.error("Login error:", err);
-
-      const message =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        err.message ||
-        "Login failed. Please try again.";
-
-      setError(
-        typeof message === "string"
-          ? message
-          : JSON.stringify(message)
-      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+    } finally {
+      setBusy(false);
     }
   }
-
   return (
-    <div className="auth-container">
-      <form className="auth-card" onSubmit={handleLogin}>
-        <h1>CloudForge</h1>
-        <p>Welcome back! Login to continue.</p>
-
-        <input
-          type="email"
-          placeholder="Email Address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-
-        {error && <p className="error">{error}</p>}
-
-        <button type="submit">Login</button>
-
-        <p>
-          Don't have an account? <Link to="/register">Create account</Link>
-        </p>
+    <AuthLayout>
+      <form className="forge-auth-form" onSubmit={submit}>
+        <h2>Sign in to CloudForge</h2>
+        <p>Sign in to manage your infrastructure.</p>
+        
+        <label htmlFor="auth-email">Email address</label>
+        <input id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+        <label htmlFor="auth-password">Password</label>
+        <div className="forge-password"><input id="auth-password" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}  required placeholder="Enter your password" /><button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={19} /> : <Eye size={19} />}</button></div>
+        {error && <p className="forge-auth-error" role="alert">{error}</p>}
+        <button type="submit" className="forge-auth-submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowRight size={18} /></button>
+        <p className="forge-auth-switch">New to CloudForge? <Link to="/register">Create an account</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

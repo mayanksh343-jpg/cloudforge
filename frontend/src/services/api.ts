@@ -244,6 +244,8 @@ export async function applyInfrastructure(requestId: string) {
 }
 
 
+export type ServiceName = "s3" | "rds" | "alb" | "asg" | "lambda" | "dynamodb" | "sqs" | "sns" | "ecr" | "logs";
+
 export interface InfrastructureConfig {
   project_name: string;
   region: "ap-south-1" | "us-east-1" | "us-west-2";
@@ -252,6 +254,29 @@ export interface InfrastructureConfig {
   subnet_cidr: string;
   ebs_size_gb: number;
   allow_http: boolean;
+  include_ec2?: boolean;
+  services?: ServiceName[];
+  rds_storage_gb?: number;
+  asg_min?: number;
+  asg_max?: number;
+  asg_target_cpu?: number;
+  alb_idle_timeout?: number;
+  rds_instance_class?: "db.t3.micro" | "db.t3.small" | "db.t3.medium";
+  rds_backup_days?: number;
+  rds_multi_az?: boolean;
+  s3_prefix?: string;
+  s3_versioning?: boolean;
+  lambda_memory_mb?: number;
+  lambda_timeout_seconds?: number;
+  dynamodb_billing?: "PAY_PER_REQUEST" | "PROVISIONED";
+  dynamodb_read_capacity?: number;
+  dynamodb_write_capacity?: number;
+  sqs_retention_days?: number;
+  sqs_visibility_seconds?: number;
+  sqs_fifo?: boolean;
+  sns_fifo?: boolean;
+  ecr_tag_mutability?: "IMMUTABLE" | "MUTABLE";
+  logs_retention_days?: number;
 }
 
 export interface InfrastructureResponse {
@@ -287,7 +312,7 @@ export async function generateInfrastructure(
 
   if (!response.ok) {
     throw new Error(
-      data.detail || "Infrastructure generation failed"
+      typeof data.detail === "string" ? data.detail : Array.isArray(data.detail) ? data.detail.map((item: {msg?:string})=>item.msg||"Invalid configuration").join("; ") : "Infrastructure generation failed"
     );
   }
 
@@ -458,4 +483,72 @@ export async function connectAWSAutomatic(data: {
   }
 
   return result;
+}
+
+export interface AIProposal {
+  status: "ready" | "unsupported";
+  config: InfrastructureConfig | null;
+  notes: string[];
+}
+
+export async function generateAIProposal(prompt: string): Promise<AIProposal> {
+  const response = await fetch(`${API_URL}/api/ai/generate`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ prompt }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail : "AI planning failed");
+  }
+  return data;
+}
+
+
+export type BudgetPreference = "cost" | "balanced" | "capacity";
+export interface BudgetOption {
+  label: string;
+  config: InfrastructureConfig;
+  vcpu: number;
+  memory_gib: number;
+  cost: { compute_usd: number; storage_usd: number; public_ipv4_usd: number; total_usd: number };
+  within_budget: boolean;
+  budget_difference_usd: number;
+  recommended: boolean;
+}
+export interface BudgetResult {
+  status: "ready" | "over_budget" | "unsupported";
+  monthly_budget_usd: number;
+  preference: BudgetPreference;
+  pricing_source: string | null;
+  pricing_as_of: string | null;
+  monthly_hours: number;
+  minimum_estimated_cost_usd: number | null;
+  notes: string[];
+  options: BudgetOption[];
+}
+export async function generateBudgetPlan(prompt: string, monthly_budget_usd: number, preference: BudgetPreference): Promise<BudgetResult> {
+  const response = await fetch(`${API_URL}/api/ai/budget-plan`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ prompt, monthly_budget_usd, preference }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Budget planning failed");
+  return data;
+}
+
+
+export interface CatalogProposal {
+  status: "ready" | "unsupported";
+  config: InfrastructureConfig | null;
+  notes: string[];
+}
+export async function generateServicePlan(prompt: string): Promise<CatalogProposal> {
+  const response = await fetch(`${API_URL}/api/ai/service-plan`, {
+    method: "POST", headers: getAuthHeaders(), body: JSON.stringify({prompt}),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Service planning failed");
+  return data;
 }
