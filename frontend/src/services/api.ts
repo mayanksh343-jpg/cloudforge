@@ -259,6 +259,24 @@ export interface InfrastructureConfig {
   rds_storage_gb?: number;
   asg_min?: number;
   asg_max?: number;
+  asg_target_cpu?: number;
+  alb_idle_timeout?: number;
+  rds_instance_class?: "db.t3.micro" | "db.t3.small" | "db.t3.medium";
+  rds_backup_days?: number;
+  rds_multi_az?: boolean;
+  s3_prefix?: string;
+  s3_versioning?: boolean;
+  lambda_memory_mb?: number;
+  lambda_timeout_seconds?: number;
+  dynamodb_billing?: "PAY_PER_REQUEST" | "PROVISIONED";
+  dynamodb_read_capacity?: number;
+  dynamodb_write_capacity?: number;
+  sqs_retention_days?: number;
+  sqs_visibility_seconds?: number;
+  sqs_fifo?: boolean;
+  sns_fifo?: boolean;
+  ecr_tag_mutability?: "IMMUTABLE" | "MUTABLE";
+  logs_retention_days?: number;
 }
 
 export interface InfrastructureResponse {

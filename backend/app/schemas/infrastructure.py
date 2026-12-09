@@ -42,6 +42,24 @@ class InfrastructureCreate(BaseModel):
     rds_storage_gb: int = Field(default=20, ge=20, le=100)
     asg_min: int = Field(default=1, ge=1, le=5)
     asg_max: int = Field(default=3, ge=1, le=5)
+    asg_target_cpu: int = Field(default=50, ge=20, le=80)
+    alb_idle_timeout: int = Field(default=60, ge=1, le=4000)
+    rds_instance_class: Literal["db.t3.micro", "db.t3.small", "db.t3.medium"] = "db.t3.micro"
+    rds_backup_days: int = Field(default=7, ge=1, le=35)
+    rds_multi_az: bool = False
+    s3_prefix: str = Field(default="cloudforge", min_length=3, max_length=30, pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
+    s3_versioning: bool = True
+    lambda_memory_mb: int = Field(default=128, ge=128, le=10240)
+    lambda_timeout_seconds: int = Field(default=10, ge=1, le=900)
+    dynamodb_billing: Literal["PAY_PER_REQUEST", "PROVISIONED"] = "PAY_PER_REQUEST"
+    dynamodb_read_capacity: int = Field(default=5, ge=1, le=100)
+    dynamodb_write_capacity: int = Field(default=5, ge=1, le=100)
+    sqs_retention_days: int = Field(default=4, ge=1, le=14)
+    sqs_visibility_seconds: int = Field(default=30, ge=0, le=43200)
+    sqs_fifo: bool = False
+    sns_fifo: bool = False
+    ecr_tag_mutability: Literal["IMMUTABLE", "MUTABLE"] = "IMMUTABLE"
+    logs_retention_days: Literal[1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365] = 30
 
     @model_validator(mode="after")
     def validate_services(self):

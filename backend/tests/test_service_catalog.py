@@ -56,6 +56,29 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue(n.subnet_of(vpc))
             self.assertFalse(any(n.overlaps(other) for other in networks[i+1:]))
 
+    def test_custom_settings(self):
+        res=build_catalog({**BASE,"services":ALL,"s3_prefix":"demo-storage","s3_versioning":False,
+            "rds_instance_class":"db.t3.small","rds_backup_days":14,"rds_multi_az":True,
+            "alb_idle_timeout":120,"asg_target_cpu":65,"lambda_memory_mb":256,"lambda_timeout_seconds":30,
+            "dynamodb_billing":"PROVISIONED","dynamodb_read_capacity":8,"dynamodb_write_capacity":3,
+            "sqs_fifo":True,"sqs_retention_days":7,"sqs_visibility_seconds":60,"sns_fifo":True,
+            "ecr_tag_mutability":"MUTABLE","logs_retention_days":14},ID)["resource"]
+        self.assertTrue(res["aws_s3_bucket"]["main"]["bucket"].startswith("demo-storage-"))
+        self.assertNotIn("aws_s3_bucket_versioning",res)
+        self.assertTrue(res["aws_db_instance"]["main"]["multi_az"])
+        self.assertEqual(res["aws_db_instance"]["main"]["instance_class"],"db.t3.small")
+        self.assertEqual(res["aws_db_instance"]["main"]["backup_retention_period"],14)
+        self.assertEqual(res["aws_lb"]["main"]["idle_timeout"],120)
+        self.assertEqual(res["aws_autoscaling_policy"]["cpu"]["target_tracking_configuration"][0]["target_value"],65)
+        self.assertEqual(res["aws_lambda_function"]["main"]["memory_size"],256)
+        self.assertEqual(res["aws_lambda_function"]["main"]["timeout"],30)
+        self.assertEqual(res["aws_dynamodb_table"]["main"]["read_capacity"],8)
+        self.assertEqual(res["aws_sqs_queue"]["main"]["message_retention_seconds"],604800)
+        self.assertTrue(res["aws_sqs_queue"]["main"]["name"].endswith(".fifo"))
+        self.assertTrue(res["aws_sns_topic"]["main"]["name"].endswith(".fifo"))
+        self.assertEqual(res["aws_ecr_repository"]["main"]["image_tag_mutability"],"MUTABLE")
+        self.assertEqual(res["aws_cloudwatch_log_group"]["main"]["retention_in_days"],14)
+
     def test_lambda_artifact(self):
         with tempfile.TemporaryDirectory() as tmp:
             result=write_catalog({**BASE,"include_ec2":False,"services":["lambda"]},ID,Path(tmp))

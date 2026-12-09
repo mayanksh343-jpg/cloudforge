@@ -82,7 +82,7 @@ def build_catalog(config, request_id):
             add("aws_vpc_security_group_ingress_rule", "app_from_alb", security_group_id=app_sg,
                 referenced_security_group_id=alb_sg, ip_protocol="tcp", from_port=80, to_port=80)
             add("aws_lb","main",name=name+"-lb",internal=False,load_balancer_type="application",
-                security_groups=[alb_sg],subnets=public_ids)
+                security_groups=[alb_sg],subnets=public_ids,idle_timeout=cfg.alb_idle_timeout)
             add("aws_lb_target_group","app",name=name+"-tg",port=80,protocol="HTTP",vpc_id=vpc,target_type="instance",
                 health_check=[{"path":"/","protocol":"HTTP","matcher":"200-399"}])
             target_arns.append(ref("aws_lb_target_group","app","arn"))
@@ -110,7 +110,7 @@ def build_catalog(config, request_id):
                     tag=[{"key":k,"value":v,"propagate_at_launch":True} for k,v in tags.items()],
                     depends_on=["aws_route_table_association.public_"+str(i) for i in range(len(public_ids))])
             add("aws_autoscaling_policy","cpu",name=name+"-cpu",autoscaling_group_name=asg,policy_type="TargetTrackingScaling",
-                target_tracking_configuration=[{"predefined_metric_specification":[{"predefined_metric_type":"ASGAverageCPUUtilization"}],"target_value":50.0}])
+                target_tracking_configuration=[{"predefined_metric_specification":[{"predefined_metric_type":"ASGAverageCPUUtilization"}],"target_value":float(cfg.asg_target_cpu)}])
             output("autoscaling_group",asg)
         else:
             attrs={"ami":ami,"instance_type":cfg.instance_type,"subnet_id":public_ids[0],
@@ -131,48 +131,54 @@ def build_catalog(config, request_id):
         if compute:
             add("aws_vpc_security_group_ingress_rule","db_from_app",security_group_id=db_sg,
                 referenced_security_group_id=app_sg,ip_protocol="tcp",from_port=3306,to_port=3306)
-        add("aws_db_instance","main",identifier=name+"-db",engine="mysql",instance_class="db.t3.micro",
+        add("aws_db_instance","main",identifier=name+"-db",engine="mysql",instance_class=cfg.rds_instance_class,
             allocated_storage=cfg.rds_storage_gb,storage_type="gp3",storage_encrypted=True,
             username="cfadmin",manage_master_user_password=True,db_subnet_group_name=group,
-            vpc_security_group_ids=[db_sg],publicly_accessible=False,multi_az=False,backup_retention_period=7,
+            vpc_security_group_ids=[db_sg],publicly_accessible=False,multi_az=cfg.rds_multi_az,backup_retention_period=cfg.rds_backup_days,
             auto_minor_version_upgrade=True,skip_final_snapshot=False,final_snapshot_identifier=name+"-final")
         output("database_endpoint",ref("aws_db_instance","main","endpoint"))
     if "s3" in selected:
-        bucket=add("aws_s3_bucket","main",bucket="cloudforge-"+request_id,force_destroy=False)
+        bucket=add("aws_s3_bucket","main",bucket=cfg.s3_prefix+"-"+request_id,force_destroy=False)
         add("aws_s3_bucket_public_access_block","main",bucket=bucket,block_public_acls=True,block_public_policy=True,
             ignore_public_acls=True,restrict_public_buckets=True)
         add("aws_s3_bucket_server_side_encryption_configuration","main",bucket=bucket,
             rule=[{"apply_server_side_encryption_by_default":[{"sse_algorithm":"AES256"}]}])
-        add("aws_s3_bucket_versioning","main",bucket=bucket,versioning_configuration=[{"status":"Enabled"}])
+        if cfg.s3_versioning:
+            add("aws_s3_bucket_versioning","main",bucket=bucket,versioning_configuration=[{"status":"Enabled"}])
         output("bucket_name",bucket)
     if "dynamodb" in selected:
-        table=add("aws_dynamodb_table","main",name=name+"-table",billing_mode="PAY_PER_REQUEST",hash_key="id",
+        capacity = ({"read_capacity":cfg.dynamodb_read_capacity,"write_capacity":cfg.dynamodb_write_capacity}
+                    if cfg.dynamodb_billing=="PROVISIONED" else {})
+        table=add("aws_dynamodb_table","main",name=name+"-table",billing_mode=cfg.dynamodb_billing,hash_key="id",
                   attribute=[{"name":"id","type":"S"}],point_in_time_recovery=[{"enabled":True}],
-                  server_side_encryption=[{"enabled":True}])
+                  server_side_encryption=[{"enabled":True}],**capacity)
         output("dynamodb_table",table)
     if "sqs" in selected:
-        queue=add("aws_sqs_queue","main",name=name+"-queue",sqs_managed_sse_enabled=True,message_retention_seconds=345600)
+        queue=add("aws_sqs_queue","main",name=name+"-queue"+(".fifo" if cfg.sqs_fifo else ""),sqs_managed_sse_enabled=True,
+                  fifo_queue=cfg.sqs_fifo,message_retention_seconds=cfg.sqs_retention_days*86400,
+                  visibility_timeout_seconds=cfg.sqs_visibility_seconds,**({"content_based_deduplication":True} if cfg.sqs_fifo else {}))
         output("queue_url",queue)
     if "sns" in selected:
-        add("aws_sns_topic","main",name=name+"-topic",kms_master_key_id="alias/aws/sns")
+        add("aws_sns_topic","main",name=name+"-topic"+(".fifo" if cfg.sns_fifo else ""),kms_master_key_id="alias/aws/sns",
+            fifo_topic=cfg.sns_fifo,**({"content_based_deduplication":True} if cfg.sns_fifo else {}))
         output("topic_arn",ref("aws_sns_topic","main","arn"))
     if "ecr" in selected:
-        add("aws_ecr_repository","main",name=name,image_tag_mutability="IMMUTABLE",force_delete=False,
+        add("aws_ecr_repository","main",name=name,image_tag_mutability=cfg.ecr_tag_mutability,force_delete=False,
             image_scanning_configuration=[{"scan_on_push":True}],encryption_configuration=[{"encryption_type":"AES256"}])
         output("repository_url",ref("aws_ecr_repository","main","repository_url"))
     if "logs" in selected:
-        log=add("aws_cloudwatch_log_group","main",name="/cloudforge/"+name,retention_in_days=30)
+        log=add("aws_cloudwatch_log_group","main",name="/cloudforge/"+name,retention_in_days=cfg.logs_retention_days)
         output("log_group",log)
     if "lambda" in selected:
         fn=name+"-function"
-        add("aws_cloudwatch_log_group","lambda",name="/aws/lambda/"+fn,retention_in_days=30)
+        add("aws_cloudwatch_log_group","lambda",name="/aws/lambda/"+fn,retention_in_days=cfg.logs_retention_days)
         add("aws_iam_role","lambda",name=name+"-lambda",assume_role_policy=json.dumps(
             {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}))
         add("aws_iam_role_policy","lambda_logs",name="write-function-logs",role=ref("aws_iam_role","lambda"),
             policy="${jsonencode({Version=\"2012-10-17\",Statement=[{Effect=\"Allow\",Action=[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],Resource=\"${aws_cloudwatch_log_group.lambda.arn}:*\"}]})}")
         add("aws_lambda_function","main",function_name=fn,runtime="python3.12",handler="handler.handler",
             filename="${path.module}/lambda.zip",source_code_hash="${filebase64sha256(\"${path.module}/lambda.zip\")}",
-            role=ref("aws_iam_role","lambda","arn"),memory_size=128,timeout=10,
+            role=ref("aws_iam_role","lambda","arn"),memory_size=cfg.lambda_memory_mb,timeout=cfg.lambda_timeout_seconds,
             depends_on=["aws_iam_role_policy.lambda_logs","aws_cloudwatch_log_group.lambda"])
         output("lambda_name",ref("aws_lambda_function","main","function_name"))
     return doc
