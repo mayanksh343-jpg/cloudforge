@@ -196,7 +196,7 @@ export default function Infrastructure() {
             <div />
           </div>
 
-          <section className="cf-section" style={{ marginBottom: 20 }}>
+          <section className="cf-section forge-ai-panel">
             <div className="cf-section-heading">
               <div className="cf-section-icon purple"><Layers3 size={19} /></div>
               <div>
@@ -214,11 +214,11 @@ export default function Infrastructure() {
                 disabled={aiLoading}
                 onChange={(e) => { setPrompt(e.target.value); setProposal(null); setAiError(""); }}
                 placeholder="Create a t3.small EC2 instance in Mumbai with 30 GB storage and public HTTP."
-                style={{ width: "100%", padding: 12, borderRadius: 8, font: "inherit", color: "inherit", background: "transparent", resize: "vertical" }}
+                className="forge-ai-textarea"
               />
               <small>Do not enter credentials. One public-subnet EC2 instance only; AWS charges may apply.</small>
             </div>
-            <button type="button" className="cf-back-button" disabled={aiLoading || loading || prompt.trim().length < 3} onClick={handleAI}>
+            <button type="button" className="forge-ai-button" disabled={aiLoading || loading || prompt.trim().length < 3} onClick={handleAI}>
               {aiLoading ? "Generating suggestion..." : "Generate AI suggestion"}
             </button>
             {aiError && <p role="alert" className="cf-error">{aiError}</p>}
@@ -228,8 +228,8 @@ export default function Infrastructure() {
                 {proposal.notes.map((note, i) => <p key={i}>{note}</p>)}
                 {proposal.config && (
                   <>
-                    <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(proposal.config, null, 2)}</pre>
-                    <button type="button" className="cf-back-button" disabled={loading} onClick={() => {
+                    <pre className="forge-ai-code">{JSON.stringify(proposal.config, null, 2)}</pre>
+                    <button type="button" className="forge-ai-button" disabled={loading} onClick={() => {
                       if (proposal.config) {
                         setConfig(proposal.config);
                         setProposal(null);
