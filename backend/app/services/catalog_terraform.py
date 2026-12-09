@@ -72,8 +72,8 @@ def build_catalog(config, request_id):
         output("vpc_id", vpc)
     if compute:
         doc["data"]["aws_ssm_parameter"] = {"ami": {"name":"/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"}}
-        app_sg = add("aws_security_group", "app", name=name+"-app", description="CloudForge EC2", vpc_id=vpc,
-                     egress=[{"from_port":0,"to_port":0,"protocol":"-1","cidr_blocks":["0.0.0.0/0"]}])
+        app_sg = add("aws_security_group", "app", name=name+"-app", description="CloudForge EC2", vpc_id=vpc)
+        add("aws_vpc_security_group_egress_rule","app_out",security_group_id=app_sg,cidr_ipv4="0.0.0.0/0",ip_protocol="-1")
         target_arns = []
         if "alb" in selected:
             alb_sg = add("aws_security_group", "alb", name=name+"-alb", description="Public HTTP load balancer", vpc_id=vpc,

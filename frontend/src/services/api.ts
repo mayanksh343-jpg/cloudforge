@@ -294,7 +294,7 @@ export async function generateInfrastructure(
 
   if (!response.ok) {
     throw new Error(
-      data.detail || "Infrastructure generation failed"
+      typeof data.detail === "string" ? data.detail : Array.isArray(data.detail) ? data.detail.map((item: {msg?:string})=>item.msg||"Invalid configuration").join("; ") : "Infrastructure generation failed"
     );
   }
 
